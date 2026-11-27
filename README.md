@@ -8,7 +8,10 @@ A lightweight, zero-dependency static security and hygiene linter for Model Cont
 - **MCP003:** Detects hardcoded API keys and bearer tokens in `env` or `args`.
 - **MCP004:** Flags overly broad filesystem mounts (`/`, `C:\`, `~`, `/Users`, `/home`, `C:\Users`).
 - **MCP005:** Flags unencrypted remote `http://` MCP URLs (excluding `localhost` / `127.0.0.1`) and disabled TLS verification flags.
+- **MCP006:** Detects suspicious prompt-injection or instruction-override phrases in server descriptions, arguments, or environment variables.
+- **MCP007:** Flags privileged or root-level command execution (`sudo`, `runas`, `docker run --privileged`).
 - **Auto-Discovery:** Automatically finds and scans local project and user MCP configuration files when run with no arguments.
+- **SARIF 2.1.0 Output:** Exports findings in SARIF format (`--format sarif`) for native GitHub Code Scanning and PR annotations.
 - **Pre-commit Support:** Ships with `.pre-commit-hooks.yaml` to catch insecure MCP configs before they are committed.
 
 ## Installation
@@ -30,6 +33,9 @@ mcp-lint --no-user-configs
 
 # Scan one or more specific configuration files
 mcp-lint path/to/.mcp.json .cursor/mcp.json
+
+# Export SARIF 2.1.0 output for GitHub Code Scanning
+mcp-lint --format sarif --output mcp-lint.sarif
 ```
 
 ### Example Output
@@ -39,6 +45,33 @@ mcp-lint path/to/.mcp.json .cursor/mcp.json
 .mcp.json: [HIGH] MCP004 (unsafe-fs): Overly broad filesystem path '/' exposed to MCP server.
 ```
 
+## GitHub Actions Code Scanning (SARIF)
+
+Add a workflow (e.g., `.github/workflows/mcp-security.yml`) to surface MCP security findings directly in your repository's **Security  Code scanning** tab:
+
+```yaml
+name: MCP Config Security Scan
+on: [push, pull_request]
+
+jobs:
+  mcp-lint:
+    runs-on: ubuntu-latest
+    permissions:
+      security-events: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install git+https://github.com@v0.3.0
+      - run: mcp-lint --no-user-configs --format sarif --output mcp-lint.sarif
+        continue-on-error: true
+      - uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: mcp-lint.sarif
+```
+
 ## Pre-commit Hook
 
 Add `mcp-lint` to your `.pre-commit-config.yaml` to block unpinned packages, broad mounts, or hardcoded secrets before they are committed:
@@ -46,7 +79,7 @@ Add `mcp-lint` to your `.pre-commit-config.yaml` to block unpinned packages, bro
 ```yaml
 repos:
   - repo: https://github.com/Staggerlee60/mcp-lint
-    rev: v0.2.0
+    rev: v0.3.0
     hooks:
       - id: mcp-lint
 ```

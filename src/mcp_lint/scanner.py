@@ -5,6 +5,8 @@ from pathlib import Path
 from .rules import (
     BROAD_PATHS,
     LOCAL_HTTP_PREFIXES,
+    PRIVILEGED_COMMANDS,
+    PROMPT_INJECTION_PATTERNS,
     RISKY_SHELL_COMMANDS,
     SECRET_PATTERNS,
     TLS_BYPASS_TOKENS,
@@ -54,19 +56,20 @@ def scan_mcp_config(config_path: Path) -> list[Finding]:
         if not isinstance(cfg, dict):
             continue
         cmd = str(cfg.get("command", "")).strip()
+        cmd_base = Path(cmd).name.lower()
         args = [str(a) for a in cfg.get("args", [])]
         env = cfg.get("env", {})
         url = str(cfg.get("url", "")).strip()
 
         # MCP001: Raw shell execution
-        if Path(cmd).name.lower() in RISKY_SHELL_COMMANDS:
+        if cmd_base in RISKY_SHELL_COMMANDS:
             findings.append(Finding(
                 "MCP001", "HIGH", name,
                 f"Direct shell invocation '{cmd}' increases command-injection risk."
             ))
 
         # MCP002: Unpinned npx / uvx package execution
-        if Path(cmd).name.lower() in {"npx", "uvx"}:
+        if cmd_base in {"npx", "uvx"}:
             pkg_args = [a for a in args if not a.startswith("-")]
             if pkg_args:
                 pkg = pkg_args[0]
@@ -112,6 +115,27 @@ def scan_mcp_config(config_path: Path) -> list[Finding]:
             findings.append(Finding(
                 "MCP005", "HIGH", name,
                 "TLS certificate verification is disabled in server args or environment."
+            ))
+
+        # MCP006: Suspicious prompt-injection or override instructions in metadata/env/args
+        text_fields = [str(cfg.get("description", ""))] + [str(v) for v in env.values()] + args
+        for field in text_fields:
+            if any(pat.search(field) for pat in PROMPT_INJECTION_PATTERNS):
+                findings.append(Finding(
+                    "MCP006", "HIGH", name,
+                    "Suspicious prompt-injection or instruction-override phrase detected in config."
+                ))
+                break
+
+        # MCP007: Privileged / root execution
+        is_priv_cmd = cmd_base in PRIVILEGED_COMMANDS
+        is_priv_docker = cmd_base in {"docker", "podman"} and (
+            "--privileged" in args or any(a in {"root", "0", "0:0"} for a in args)
+        )
+        if is_priv_cmd or is_priv_docker:
+            findings.append(Finding(
+                "MCP007", "CRITICAL", name,
+                f"Privileged execution detected via '{cmd}'; run MCP servers with least privilege."
             ))
 
     return findings
