@@ -1,6 +1,7 @@
 # mcp-lint
 
 [![CI](https://github.com/staggerlee60/mcp-lint/actions/workflows/ci.yml/badge.svg)](https://github.com/staggerlee60/mcp-lint/actions/workflows/ci.yml)
+[![PyPI](https://shields.io)](https://pypi.org/project/mcp-guard-lint/)
 [![Python 3.10+](https://shields.io)](https://python.org)
 [![License: MIT](https://shields.io)](LICENSE)
 [![SARIF 2.1.0](https://shields.io)](https://azurewebsites.net)
