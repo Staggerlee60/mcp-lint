@@ -1,0 +1,54 @@
+import json
+import re
+from pathlib import Path
+from .rules import BROAD_PATHS, RISKY_SHELL_COMMANDS, SECRET_PATTERNS, Finding
+
+def scan_mcp_config(config_path: Path) -> list[Finding]:
+    data = json.loads(config_path.read_text(encoding="utf-8-sig"))
+    servers = data.get("mcpServers", {})
+    findings: list[Finding] = []
+
+    for name, cfg in servers.items():
+        cmd = str(cfg.get("command", "")).strip()
+        args = [str(a) for a in cfg.get("args", [])]
+        env = cfg.get("env", {})
+
+        # MCP001: Raw shell execution
+        if Path(cmd).name.lower() in RISKY_SHELL_COMMANDS:
+            findings.append(Finding(
+                "MCP001", "HIGH", name,
+                f"Direct shell invocation '{cmd}' increases command-injection risk."
+            ))
+
+        # MCP002: Unpinned npx / uvx package execution
+        if Path(cmd).name.lower() in {"npx", "uvx"}:
+            pkg_args = [a for a in args if not a.startswith("-")]
+            if pkg_args:
+                pkg = pkg_args[0]
+                has_version = ("@" in pkg[1:]) or ("==" in pkg)
+                if not has_version:
+                    findings.append(Finding(
+                        "MCP002", "MEDIUM", name,
+                        f"Unpinned package '{pkg}' via {cmd}; pin a specific version."
+                    ))
+
+
+        # MCP003: Hardcoded credentials in env or args
+        combined_values = list(env.values()) + args
+        for val in combined_values:
+            if any(pat.search(str(val)) for pat in SECRET_PATTERNS):
+                findings.append(Finding(
+                    "MCP003", "CRITICAL", name,
+                    "Possible hardcoded API token or secret detected in server config."
+                ))
+                break
+
+        # MCP004: Overly broad filesystem mounts
+        for arg in args:
+            if arg.rstrip("/\\") in {p.rstrip("/\\") for p in BROAD_PATHS}:
+                findings.append(Finding(
+                    "MCP004", "HIGH", name,
+                    f"Overly broad filesystem path '{arg}' exposed to MCP server."
+                ))
+
+    return findings

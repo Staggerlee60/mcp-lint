@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "unsafe-fs": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-filesystem", "/"],
+      "env": {
+        "API_KEY": "sk-test1234567890abcdefghijkl"
+      }
+    }
+  }
+}

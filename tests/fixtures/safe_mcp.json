@@ -1,0 +1,21 @@
+﻿{
+  "mcpServers": {
+    "safe-fs": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@modelcontextprotocol/server-filesystem@0.6.2",
+        "D:/projects/my-app"
+      ],
+      "env": {
+        "NODE_ENV": "production"
+      }
+    },
+    "safe-python-mcp": {
+      "command": "uvx",
+      "args": [
+        "mcp-server-fetch==2025.1.14"
+      ]
+    }
+  }
+}
