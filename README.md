@@ -1,6 +1,25 @@
 # mcp-lint
 
+[![CI](https://github.com/staggerlee60/mcp-lint/actions/workflows/ci.yml/badge.svg)](https://github.com/staggerlee60/mcp-lint/actions/workflows/ci.yml)
+[![Python 3.10+](https://shields.io)](https://python.org)
+[![License: MIT](https://shields.io)](LICENSE)
+[![SARIF 2.1.0](https://shields.io)](https://azurewebsites.net)
+
 A lightweight, zero-dependency static security and hygiene linter for Model Context Protocol (`.mcp.json`, `.cursor/mcp.json`, `.vscode/mcp.json`, and `claude_desktop_config.json`) configurations.
+
+## Quick Demo
+
+Run `mcp-lint` against any MCP config (or run with no arguments to auto-discover local configs):
+
+```console
+$ mcp-lint tests/fixtures/unsafe_mcp.json
+tests/fixtures/unsafe_mcp.json: [MEDIUM] MCP002 (unsafe-fs): Unpinned package '@modelcontextprotocol/server-filesystem' via npx; pin a specific version.
+tests/fixtures/unsafe_mcp.json: [CRITICAL] MCP003 (unsafe-fs): Possible hardcoded API token or secret detected in server config.
+tests/fixtures/unsafe_mcp.json: [HIGH] MCP004 (unsafe-fs): Overly broad filesystem path '/' exposed to MCP server.
+tests/fixtures/unsafe_mcp.json: [HIGH] MCP005 (unsafe-remote): Unencrypted remote endpoint 'http://example.com'; use https:// instead.
+tests/fixtures/unsafe_mcp.json: [HIGH] MCP006 (injected-server): Suspicious prompt-injection or instruction-override phrase detected in config.
+tests/fixtures/unsafe_mcp.json: [CRITICAL] MCP007 (injected-server): Privileged execution detected via 'sudo'; run MCP servers with least privilege.
+```
 
 ## Features
 - **MCP001:** Flags direct raw shell invocations (`bash`, `sh`, `zsh`, `pwsh`, `powershell`, `cmd`).
