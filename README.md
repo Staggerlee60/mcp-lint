@@ -9,6 +9,8 @@ A lightweight, zero-dependency static security and hygiene linter for Model Cont
 
 ## Quick Demo
 
+<img width="1219" height="298" alt="image" src="https://github.com/user-attachments/assets/6af77ca4-f509-4874-89a8-c2e65685f745" />
+
 Run `mcp-lint` against any MCP config (or run with no arguments to auto-discover local configs):
 
 ```console
