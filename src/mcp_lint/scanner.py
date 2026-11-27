@@ -1,4 +1,6 @@
 import json
+import os
+import platform
 from pathlib import Path
 from .rules import (
     BROAD_PATHS,
@@ -9,12 +11,48 @@ from .rules import (
     Finding,
 )
 
+
+def discover_mcp_configs(base_dir: Path | None = None, include_user_configs: bool = True) -> list[Path]:
+    cwd = base_dir or Path.cwd()
+    candidates = [
+        cwd / ".mcp.json",
+        cwd / ".cursor" / "mcp.json",
+        cwd / ".vscode" / "mcp.json",
+    ]
+
+    if include_user_configs:
+        home = Path.home()
+        candidates.extend([
+            home / ".mcp.json",
+            home / ".cursor" / "mcp.json",
+        ])
+        system = platform.system()
+        if system == "Windows" and os.environ.get("APPDATA"):
+            candidates.append(Path(os.environ["APPDATA"]) / "Claude" / "claude_desktop_config.json")
+        elif system == "Darwin":
+            candidates.append(home / "Library" / "Application Support" / "Claude" / "claude_desktop_config.json")
+        else:
+            candidates.append(home / ".config" / "Claude" / "claude_desktop_config.json")
+
+    found: list[Path] = []
+    seen: set[Path] = set()
+    for path in candidates:
+        if path.is_file():
+            resolved = path.resolve()
+            if resolved not in seen:
+                seen.add(resolved)
+                found.append(path)
+    return found
+
+
 def scan_mcp_config(config_path: Path) -> list[Finding]:
     data = json.loads(config_path.read_text(encoding="utf-8-sig"))
-    servers = data.get("mcpServers", {})
+    servers = data.get("mcpServers") or data.get("servers") or {}
     findings: list[Finding] = []
 
     for name, cfg in servers.items():
+        if not isinstance(cfg, dict):
+            continue
         cmd = str(cfg.get("command", "")).strip()
         args = [str(a) for a in cfg.get("args", [])]
         env = cfg.get("env", {})
@@ -38,7 +76,6 @@ def scan_mcp_config(config_path: Path) -> list[Finding]:
                         "MCP002", "MEDIUM", name,
                         f"Unpinned package '{pkg}' via {cmd}; pin a specific version."
                     ))
-
 
         # MCP003: Hardcoded credentials in env or args
         combined_values = list(env.values()) + args

@@ -1,0 +1,6 @@
+﻿- id: mcp-lint
+  name: Lint MCP server configurations
+  description: Static security and hygiene checks for MCP configuration files
+  entry: mcp-lint
+  language: python
+  files: (^|/)[^/]*mcp\.json$
