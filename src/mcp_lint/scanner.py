@@ -1,7 +1,13 @@
 import json
-import re
 from pathlib import Path
-from .rules import BROAD_PATHS, RISKY_SHELL_COMMANDS, SECRET_PATTERNS, Finding
+from .rules import (
+    BROAD_PATHS,
+    LOCAL_HTTP_PREFIXES,
+    RISKY_SHELL_COMMANDS,
+    SECRET_PATTERNS,
+    TLS_BYPASS_TOKENS,
+    Finding,
+)
 
 def scan_mcp_config(config_path: Path) -> list[Finding]:
     data = json.loads(config_path.read_text(encoding="utf-8-sig"))
@@ -12,6 +18,7 @@ def scan_mcp_config(config_path: Path) -> list[Finding]:
         cmd = str(cfg.get("command", "")).strip()
         args = [str(a) for a in cfg.get("args", [])]
         env = cfg.get("env", {})
+        url = str(cfg.get("url", "")).strip()
 
         # MCP001: Raw shell execution
         if Path(cmd).name.lower() in RISKY_SHELL_COMMANDS:
@@ -50,5 +57,24 @@ def scan_mcp_config(config_path: Path) -> list[Finding]:
                     "MCP004", "HIGH", name,
                     f"Overly broad filesystem path '{arg}' exposed to MCP server."
                 ))
+
+        # MCP005: Unencrypted remote HTTP URL or disabled TLS verification
+        urls_to_check = [url] if url else []
+        urls_to_check.extend(a for a in args if a.lower().startswith(("http://", "https://")))
+        for endpoint in urls_to_check:
+            lower_ep = endpoint.lower()
+            if lower_ep.startswith("http://") and not lower_ep.startswith(LOCAL_HTTP_PREFIXES):
+                findings.append(Finding(
+                    "MCP005", "HIGH", name,
+                    f"Unencrypted remote endpoint '{endpoint}'; use https:// instead."
+                ))
+                break
+
+        env_pairs = {f"{k}={v}" for k, v in env.items()}
+        if any(tok in args or tok in env_pairs for tok in TLS_BYPASS_TOKENS):
+            findings.append(Finding(
+                "MCP005", "HIGH", name,
+                "TLS certificate verification is disabled in server args or environment."
+            ))
 
     return findings

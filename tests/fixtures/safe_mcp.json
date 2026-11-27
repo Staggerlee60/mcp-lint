@@ -16,6 +16,12 @@
       "args": [
         "mcp-server-fetch==2025.1.14"
       ]
+    },
+    "safe-local-sse": {
+      "url": "http://localhost:8080/sse"
+    },
+    "safe-remote-sse": {
+      "url": "https://example.com"
     }
   }
 }

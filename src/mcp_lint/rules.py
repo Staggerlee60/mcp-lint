@@ -10,6 +10,8 @@ SECRET_PATTERNS = [
 
 RISKY_SHELL_COMMANDS = {"bash", "sh", "zsh", "pwsh", "powershell", "cmd", "cmd.exe"}
 BROAD_PATHS = {"/", "C:\\", "C:/", "~", "/Users", "/home", "C:\\Users"}
+LOCAL_HTTP_PREFIXES = ("http://localhost", "http://127.0.0.1", "http://[::1]")
+TLS_BYPASS_TOKENS = {"--insecure", "--no-check-certificate", "NODE_TLS_REJECT_UNAUTHORIZED=0"}
 
 @dataclass
 class Finding:

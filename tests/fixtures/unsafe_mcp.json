@@ -6,6 +6,9 @@
       "env": {
         "API_KEY": "sk-test1234567890abcdefghijkl"
       }
+    },
+    "unsafe-remote": {
+      "url": "http://example.com"
     }
   }
 }
