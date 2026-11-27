@@ -3,16 +3,39 @@ requires = ["setuptools>=68.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "mcp-lint"
-version = "0.3.0"
-description = "Static security and hygiene linter for MCP server configs and local AI agent setups."
+name = "mcp-guard-lint"
+version = "0.3.1"
+description = "Zero-dependency static security and hygiene linter for MCP server configurations."
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
+authors = [{ name = "staggerlee60" }]
+keywords = ["mcp", "model-context-protocol", "security", "linter", "sarif", "claude", "ai-agents"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
+    "Topic :: Security",
+    "Topic :: Software Development :: Quality Assurance",
+]
 dependencies = []
 
 [project.optional-dependencies]
 dev = ["pytest>=8.0"]
+
+[project.urls]
+Homepage = "https://github.com/staggerlee60/mcp-lint"
+Repository = "https://github.com/staggerlee60/mcp-lint"
+Issues = "https://github.com/staggerlee60/mcp-lint/issues"
 
 [project.scripts]
 mcp-lint = "mcp_lint.cli:main"

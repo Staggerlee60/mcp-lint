@@ -1,4 +1,5 @@
-﻿import json
+﻿from importlib.metadata import PackageNotFoundError, version
+import json
 from pathlib import Path
 from .rules import RULE_METADATA, Finding
 
@@ -9,7 +10,20 @@ SEVERITY_TO_SARIF = {
     "LOW": "note",
 }
 
-def format_sarif(findings_by_file: list[tuple[Path, list[Finding]]], tool_version: str = "0.3.0") -> str:
+
+def _get_version() -> str:
+    try:
+        return version("mcp-guard-lint")
+    except PackageNotFoundError:
+        return "0.3.1"
+
+
+def format_sarif(
+    findings_by_file: list[tuple[Path, list[Finding]]],
+    tool_version: str | None = None,
+) -> str:
+    resolved_version = tool_version or _get_version()
+
     rules_list = [
         {
             "id": rule_id,
@@ -45,7 +59,7 @@ def format_sarif(findings_by_file: list[tuple[Path, list[Finding]]], tool_versio
                 "tool": {
                     "driver": {
                         "name": "mcp-lint",
-                        "version": tool_version,
+                        "version": resolved_version,
                         "informationUri": "https://github.com/staggerlee60/mcp-lint",
                         "rules": rules_list,
                     }

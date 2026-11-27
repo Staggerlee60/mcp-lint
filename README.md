@@ -4,6 +4,8 @@
 [![Python 3.10+](https://shields.io)](https://python.org)
 [![License: MIT](https://shields.io)](LICENSE)
 [![SARIF 2.1.0](https://shields.io)](https://azurewebsites.net)
+[![Platform: Windows | macOS | Linux](https://shields.io)](#cross-platform-support)
+
 
 A lightweight, zero-dependency static security and hygiene linter for Model Context Protocol (`.mcp.json`, `.cursor/mcp.json`, `.vscode/mcp.json`, and `claude_desktop_config.json`) configurations.
 
@@ -35,12 +37,21 @@ tests/fixtures/unsafe_mcp.json: [CRITICAL] MCP007 (injected-server): Privileged 
 - **SARIF 2.1.0 Output:** Exports findings in SARIF format (`--format sarif`) for native GitHub Code Scanning and PR annotations.
 - **Pre-commit Support:** Ships with `.pre-commit-hooks.yaml` to catch insecure MCP configs before they are committed.
 
+## Cross-Platform Support
+
+`mcp-lint` runs natively on **Windows, macOS, and Linux** with zero external dependencies:
+- **Windows-Aware Paths & Shells:** Flags Windows root mounts (`C:\`, `C:\Users`), privileged `runas` usage, and raw `pwsh` / `powershell` / `cmd` invocations.
+- **Auto-Discovery Across OSes:** Automatically locates `%APPDATA%\Claude\claude_desktop_config.json` on Windows, `~/Library/Application Support/Claude/claude_desktop_config.json` on macOS, and `~/.config/Claude/claude_desktop_config.json` on Linux.
+- **UTF-8 BOM Resilient:** Cleanly parses JSON files saved with a UTF-8 Byte Order Mark by PowerShell or Windows editors.
+
 ## Installation
 
 ```bash
-git clone https://github.com
-cd mcp-lint
-pip install -e ".[dev]"
+# Run directly without installing
+uvx --from mcp-guard-lint mcp-lint
+
+# Or install via pip
+pip install mcp-guard-lint
 ```
 
 ## Usage
@@ -57,6 +68,9 @@ mcp-lint path/to/.mcp.json .cursor/mcp.json
 
 # Export SARIF 2.1.0 output for GitHub Code Scanning
 mcp-lint --format sarif --output mcp-lint.sarif
+
+# Scan Claude Desktop's config on Windows PowerShell
+mcp-lint "$env:APPDATA\Claude\claude_desktop_config.json"
 ```
 
 ### Example Output
@@ -84,13 +98,17 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
-      - run: pip install git+https://github.com@v0.3.0
+          python-version: "3.12"
+      - run: pip install mcp-guard-lint
+        id: lint
       - run: mcp-lint --no-user-configs --format sarif --output mcp-lint.sarif
         continue-on-error: true
       - uses: github/codeql-action/upload-sarif@v3
         with:
           sarif_file: mcp-lint.sarif
+      - name: Fail if findings detected
+        if: steps.lint.outcome == 'failure'
+        run: exit 1
 ```
 
 ## Pre-commit Hook
@@ -100,7 +118,7 @@ Add `mcp-lint` to your `.pre-commit-config.yaml` to block unpinned packages, bro
 ```yaml
 repos:
   - repo: https://github.com/Staggerlee60/mcp-lint
-    rev: v0.3.0
+    rev: v0.3.1
     hooks:
       - id: mcp-lint
 ```
