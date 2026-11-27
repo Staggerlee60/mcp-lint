@@ -16,3 +16,6 @@ dev = ["pytest>=8.0"]
 
 [project.scripts]
 mcp-lint = "mcp_lint.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
