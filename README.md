@@ -5,7 +5,7 @@
 [![Python 3.10+](https://shields.io/badge/python-3.10%2B-blue.svg)](https://python.org)
 [![License: MIT](https://shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![SARIF 2.1.0](https://shields.io/badge/SARIF-2.1.0-orange.svg)](https://azurewebsites.net)
-[![Platform: Windows | macOS | Linux](https://shields.iobadge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey.svg)](#cross-platform-support)
+[![Platform: Windows | macOS | Linux](https://shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey.svg)](#cross-platform-support)
 
 
 A lightweight, zero-dependency static security and hygiene linter for Model Context Protocol (`.mcp.json`, `.cursor/mcp.json`, `.vscode/mcp.json`, and `claude_desktop_config.json`) configurations.
