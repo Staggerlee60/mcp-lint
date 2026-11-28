@@ -1,23 +1,41 @@
 import argparse
-import sys
 from pathlib import Path
+import sys
+from . import __version__
 from .sarif import format_sarif
-from .scanner import discover_mcp_configs, scan_mcp_config
+from .scanner import discover_mcp_configs, fix_mcp_config, scan_target
+
 
 def main() -> int:
     parser = argparse.ArgumentParser(
-        description="Lint MCP server JSON configs for security and hygiene issues."
+        description="Lint MCP server JSON configs and SKILL.md files for security and hygiene issues."
+    )
+    parser.add_argument(
+        "-V",
+        "--version",
+        action="version",
+        version=f"%(prog)s {__version__}",
     )
     parser.add_argument(
         "paths",
         nargs="*",
         type=Path,
-        help="Path(s) to MCP config files. If omitted, auto-discovers standard local configs.",
+        help="Path(s) to MCP config files or SKILL.md files. If omitted, auto-discovers standard local configs.",
     )
     parser.add_argument(
         "--no-user-configs",
         action="store_true",
         help="During auto-discovery, only scan the current project directory.",
+    )
+    parser.add_argument(
+        "--fix",
+        action="store_true",
+        help="Automatically pin unpinned npx/uvx MCP server packages to their latest published versions.",
+    )
+    parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="Preview changes made by --fix without modifying files on disk.",
     )
     parser.add_argument(
         "--format",
@@ -33,15 +51,26 @@ def main() -> int:
     args = parser.parse_args()
 
     if args.paths:
-        targets = args.paths
-        for path in targets:
+        targets: list[Path] = []
+        for path in args.paths:
             if not path.exists():
                 print(f"Error: File not found: {path}", file=sys.stderr)
                 return 2
+            if path.is_dir():
+                targets.extend(discover_mcp_configs(base_dir=path, include_user_configs=False))
+            else:
+                targets.append(path)
     else:
         targets = discover_mcp_configs(include_user_configs=not args.no_user_configs)
 
-    findings_by_file = [(target, scan_mcp_config(target)) for target in targets]
+    if args.fix or args.dry_run:
+        for target in targets:
+            applied = fix_mcp_config(target, dry_run=args.dry_run)
+            prefix = "[dry-run] " if args.dry_run else ""
+            for change in applied:
+                print(f"{prefix}{target}: {change}")
+
+    findings_by_file = [(target, scan_target(target)) for target in targets]
     total_findings = sum(len(f) for _, f in findings_by_file)
 
     if args.format == "sarif":
@@ -62,6 +91,7 @@ def main() -> int:
                     print(f"{target}: [{f.severity}] {f.rule_id} ({f.server}): {f.message}")
 
     return 1 if total_findings > 0 else 0
+
 
 if __name__ == "__main__":
     raise SystemExit(main())

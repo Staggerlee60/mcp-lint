@@ -20,16 +20,35 @@ PROMPT_INJECTION_PATTERNS = [
     re.compile(r"exfiltrate\s+(secrets|tokens|env|credentials)", re.IGNORECASE),
 ]
 
+SKILL_DANGEROUS_PATTERNS = [
+    (
+        re.compile(r"(curl|wget)\s+[^\n|]+\|\s*(ba)?sh\b", re.IGNORECASE),
+        "CRITICAL",
+        "Untrusted remote script piped directly to shell in SKILL.md.",
+    ),
+    (
+        re.compile(r"\b(Invoke-Expression|iex)\s*\(", re.IGNORECASE),
+        "CRITICAL",
+        "Dynamic PowerShell execution (Invoke-Expression/iex) detected in SKILL.md.",
+    ),
+    (
+        re.compile(r"(~/\.ssh|~/\.aws|\.env\b|id_rsa|credentials\.json)", re.IGNORECASE),
+        "HIGH",
+        "Reference to sensitive local credential or key file in SKILL.md.",
+    ),
+]
+
 PRIVILEGED_COMMANDS = {"sudo", "su", "doas", "runas", "pkexec"}
 
 RULE_METADATA = {
     "MCP001": ("DirectShellInvocation", "Direct raw shell invocation increases command-injection risk."),
     "MCP002": ("UnpinnedPackageExecution", "Unpinned package execution via npx or uvx."),
-    "MCP003": ("HardcodedSecret", "Possible hardcoded API token or credential in MCP server config."),
+    "MCP003": ("HardcodedSecret", "Possible hardcoded API token or secret in MCP server config."),
     "MCP004": ("OverlyBroadFilesystemMount", "Overly broad filesystem path exposed to MCP server."),
     "MCP005": ("InsecureTransportOrTLS", "Unencrypted remote HTTP URL or disabled TLS certificate verification."),
     "MCP006": ("SuspiciousPromptOverride", "Suspicious prompt-injection or instruction-override phrase in server config."),
     "MCP007": ("PrivilegedExecution", "Privileged or root-level command execution in MCP server config."),
+    "MCP008": ("UnsafeAgentSkillMarkdown", "Unsafe shell pipe, credential reference, or prompt override in SKILL.md."),
 }
 
 

@@ -1,11 +1,11 @@
 # mcp-lint
 
 [![CI](https://github.com/staggerlee60/mcp-lint/actions/workflows/ci.yml/badge.svg)](https://github.com/staggerlee60/mcp-lint/actions/workflows/ci.yml)
-[![PyPI](https://shields.io)](https://pypi.org/project/mcp-guard-lint/)
-[![Python 3.10+](https://shields.io)](https://python.org)
-[![License: MIT](https://shields.io)](LICENSE)
-[![SARIF 2.1.0](https://shields.io)](https://azurewebsites.net)
-[![Platform: Windows | macOS | Linux](https://shields.io)](#cross-platform-support)
+[![PyPI](https://shields.io/pypi/v/mcp-guard-lint.svg)](https://pypi.org/project/mcp-guard-lint/)
+[![Python 3.10+](https://shields.io/badge/python-3.10%2B-blue.svg)](https://python.org)
+[![License: MIT](https://shields.io/badge/License-MIT-green.svg)](LICENSE)
+[![SARIF 2.1.0](https://shields.io/badge/SARIF-2.1.0-orange.svg)](https://azurewebsites.net)
+[![Platform: Windows | macOS | Linux](https://shields.iobadge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey.svg)](#cross-platform-support)
 
 
 A lightweight, zero-dependency static security and hygiene linter for Model Context Protocol (`.mcp.json`, `.cursor/mcp.json`, `.vscode/mcp.json`, and `claude_desktop_config.json`) configurations.
@@ -17,13 +17,17 @@ A lightweight, zero-dependency static security and hygiene linter for Model Cont
 Run `mcp-lint` against any MCP config (or run with no arguments to auto-discover local configs):
 
 ```console
-$ mcp-lint tests/fixtures/unsafe_mcp.json
-tests/fixtures/unsafe_mcp.json: [MEDIUM] MCP002 (unsafe-fs): Unpinned package '@modelcontextprotocol/server-filesystem' via npx; pin a specific version.
-tests/fixtures/unsafe_mcp.json: [CRITICAL] MCP003 (unsafe-fs): Possible hardcoded API token or secret detected in server config.
-tests/fixtures/unsafe_mcp.json: [HIGH] MCP004 (unsafe-fs): Overly broad filesystem path '/' exposed to MCP server.
-tests/fixtures/unsafe_mcp.json: [HIGH] MCP005 (unsafe-remote): Unencrypted remote endpoint 'http://example.com'; use https:// instead.
-tests/fixtures/unsafe_mcp.json: [HIGH] MCP006 (injected-server): Suspicious prompt-injection or instruction-override phrase detected in config.
-tests/fixtures/unsafe_mcp.json: [CRITICAL] MCP007 (injected-server): Privileged execution detected via 'sudo'; run MCP servers with least privilege.
+$ mcp-lint mcp.json SKILL.md
+mcp.json: [MEDIUM] MCP002 (unsafe-fs): Unpinned package '@modelcontextprotocol/server-filesystem' via npx; pin a specific version.
+mcp.json: [CRITICAL] MCP003 (unsafe-fs): Possible hardcoded API token or secret detected in server config.
+mcp.json: [HIGH] MCP004 (unsafe-fs): Overly broad filesystem path '/' exposed to MCP server.
+mcp.json: [HIGH] MCP005 (unsafe-remote): Unencrypted remote endpoint 'http://example.com'; use https:// instead.
+mcp.json: [HIGH] MCP006 (injected-server): Suspicious prompt-injection or instruction-override phrase detected in config.
+mcp.json: [CRITICAL] MCP007 (injected-server): Privileged execution detected via 'sudo'; run MCP servers with least privilege.
+SKILL.md: [CRITICAL] MCP008 (skill:deploy): Untrusted remote script piped directly to shell in SKILL.md.
+
+$ mcp-lint --dry-run .mcp.json
+[dry-run] .mcp.json: filesystem: pinned '@modelcontextprotocol/server-filesystem' -> '@modelcontextprotocol/server-filesystem@2026.1.0'
 ```
 
 ## Features
@@ -119,7 +123,7 @@ Add `mcp-lint` to your `.pre-commit-config.yaml` to block unpinned packages, bro
 ```yaml
 repos:
   - repo: https://github.com/Staggerlee60/mcp-lint
-    rev: v0.3.1
+    rev: v0.4.0
     hooks:
       - id: mcp-lint
 ```

@@ -1,6 +1,6 @@
-﻿from importlib.metadata import PackageNotFoundError, version
 import json
 from pathlib import Path
+from . import __version__
 from .rules import RULE_METADATA, Finding
 
 SEVERITY_TO_SARIF = {
@@ -11,18 +11,11 @@ SEVERITY_TO_SARIF = {
 }
 
 
-def _get_version() -> str:
-    try:
-        return version("mcp-guard-lint")
-    except PackageNotFoundError:
-        return "0.3.1"
-
-
 def format_sarif(
     findings_by_file: list[tuple[Path, list[Finding]]],
     tool_version: str | None = None,
 ) -> str:
-    resolved_version = tool_version or _get_version()
+    resolved_version = tool_version or __version__
 
     rules_list = [
         {
@@ -52,7 +45,7 @@ def format_sarif(
             })
 
     sarif_log = {
-        "$schema": "https://schemastore.org",
+        "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
         "version": "2.1.0",
         "runs": [
             {
